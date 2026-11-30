@@ -1,0 +1,13 @@
+# Indexed data & cloned repositories
+data/
+repos/
+
+# Runtime & OS artifacts
+node_modules/
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.DS_Store
+Thumbs.db
+*.log

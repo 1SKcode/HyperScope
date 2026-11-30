@@ -1,0 +1,17 @@
+{
+  "name": "hyperscope",
+  "version": "0.1.0",
+  "description": "GPU-accelerated WebGL2 treemap codebase visualizer with seamless zoom-in source code rendering",
+  "main": "server.js",
+  "bin": {
+    "hyperscope": "./server.js"
+  },
+  "private": true,
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test tests/test_indexer.js tests/test_server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

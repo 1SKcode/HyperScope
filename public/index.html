@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HyperScope — GPU Codebase Visualizer</title>
+  <link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+  <div id="app">
+    <header id="topbar">
+      <div class="tb-left">
+        <div class="brand">
+          <span class="brand-dot"></span>
+          <span class="brand-title">HyperScope</span>
+        </div>
+
+        <div class="tb-sep"></div>
+
+        <select id="repo-select" title="Select indexed repository"></select>
+
+        <div class="tb-sep"></div>
+
+        <div class="tb-group">
+          <button id="btn-back" class="tb-btn" title="History Back">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3.5L5.5 8 10 12.5"/></svg>
+          </button>
+          <button id="btn-fwd" class="tb-btn" title="History Forward">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5L10.5 8 6 12.5"/></svg>
+          </button>
+          <button id="btn-reset" class="tb-btn" title="Reset Camera (R / Home)">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 7.5L8 2.8l5.5 4.7"/><path d="M4.2 6.5v6.5h7.6V6.5"/></svg>
+          </button>
+        </div>
+
+        <div class="tb-sep"></div>
+
+        <div class="tb-group">
+          <button id="btn-zoom-in" class="tb-btn" title="Zoom In">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg>
+          </button>
+          <button id="btn-zoom-out" class="tb-btn" title="Zoom Out">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M3.5 8h9"/></svg>
+          </button>
+          <button id="btn-toggle-code" class="tb-btn active" title="Toggle Source Code on Zoom">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5.5 4.5L2 8l3.5 3.5M10.5 4.5L14 8l-3.5 3.5M9 3.5L7 12.5"/></svg>
+          </button>
+          <button id="btn-toggle-labels" class="tb-btn active" title="Toggle File & Folder Labels">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12.5L6.5 3.5 10 12.5M4.2 9.8h4.6M11.5 7.5h2.5M11.5 10h2.5M11.5 12.5h2.5"/></svg>
+          </button>
+          <button id="btn-color-mode" class="tb-btn tb-text-btn" title="Cycle Color Mode (Language / Depth / Heat)">Lang</button>
+        </div>
+
+        <div class="tb-sep"></div>
+
+        <div id="telemetry" class="telemetry">
+          <span id="stat-fps">-- FPS</span>
+          <span class="dot">&middot;</span>
+          <span id="stat-nodes">-- files</span>
+          <span class="dot">&middot;</span>
+          <span id="stat-lines">-- lines</span>
+        </div>
+      </div>
+
+      <div class="tb-right">
+        <select id="preset-select" title="Visual Style Preset">
+          <option value="default">Default</option>
+          <option value="neon">Neon Blueprint</option>
+          <option value="dense">Ultra Dense</option>
+        </select>
+        <button id="btn-open-index" class="tb-btn tb-accent" title="Index any local folder on disk">
+          <svg width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M8 3.5v9M3.5 8h9"/></svg>
+          <span>Index Folder</span>
+        </button>
+      </div>
+    </header>
+
+    <main id="workspace">
+      <section id="viewport-wrap">
+        <canvas id="gl-canvas"></canvas>
+        <canvas id="overlay-canvas"></canvas>
+
+        <div id="loading-overlay" class="hidden">
+          <div class="loader-box">
+            <div class="spinner"></div>
+            <div id="loading-text">Loading GPU buffers...</div>
+          </div>
+        </div>
+
+        <div id="hud-footer">
+          <div id="hud-bottom">
+            <div id="breadcrumbs">Hover or click any block to explore</div>
+            <div id="zoom-badge">1.0x</div>
+          </div>
+          <div id="legend-bar"></div>
+        </div>
+      </section>
+
+      <aside id="sidebar">
+        <nav class="tab-bar">
+          <button class="tab-btn" data-tab="inspector">Inspector</button>
+          <button class="tab-btn active" data-tab="search">Search</button>
+          <button class="tab-btn" data-tab="history">History</button>
+          <button class="tab-btn" data-tab="bookmarks">Bookmarks</button>
+        </nav>
+
+        <div id="tab-search" class="tab-pane active">
+          <div class="search-box-wrap">
+            <input id="search-input" type="text" placeholder="Search files, folders, paths..." autocomplete="off" spellcheck="false" />
+            <button id="search-clear" class="icon-clear hidden" title="Clear">&times;</button>
+          </div>
+          <div id="search-meta" class="pane-meta">Type to filter across the codebase</div>
+          <div id="search-results" class="list-scroll"></div>
+        </div>
+
+        <div id="tab-inspector" class="tab-pane">
+          <div id="inspector-empty" class="empty-state">
+            Click any file or directory on the map to inspect its structure and source code.
+          </div>
+          <div id="inspector-content" class="hidden">
+            <div class="insp-header">
+              <div class="insp-title-row">
+                <span id="insp-badge" class="lang-badge">C++</span>
+                <span id="insp-name" class="insp-name"></span>
+              </div>
+              <div id="insp-path" class="insp-path"></div>
+              <div class="insp-actions">
+                <button id="insp-fly" class="small-btn">Fly To</button>
+                <button id="insp-parent" class="small-btn">Parent Dir</button>
+                <button id="insp-bookmark" class="small-btn">Bookmark</button>
+              </div>
+            </div>
+            <div class="insp-stats">
+              <div class="stat-card"><span class="k">Lines</span><span id="insp-lines" class="v">-</span></div>
+              <div class="stat-card"><span class="k">Size</span><span id="insp-size" class="v">-</span></div>
+              <div class="stat-card"><span class="k">Share</span><span id="insp-share" class="v">-</span></div>
+            </div>
+            <div id="insp-children-wrap" class="insp-section hidden">
+              <div class="section-label">Largest Children</div>
+              <div id="insp-children" class="list-scroll"></div>
+            </div>
+            <div id="insp-code-wrap" class="insp-section hidden">
+              <div class="section-label">Source Preview</div>
+              <pre id="insp-code" class="code-preview"></pre>
+            </div>
+          </div>
+        </div>
+
+        <div id="tab-history" class="tab-pane">
+          <div class="pane-meta">Recently visited files &amp; directories</div>
+          <div id="history-list" class="list-scroll"></div>
+        </div>
+
+        <div id="tab-bookmarks" class="tab-pane">
+          <div class="pane-meta">Saved locations in this codebase</div>
+          <div id="bookmarks-list" class="list-scroll"></div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <div id="index-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span>Index Local Codebase</span>
+        <button id="modal-close" class="tb-btn">&times;</button>
+      </div>
+      <div class="modal-body">
+        <label class="field-label">Folder path on disk</label>
+        <input id="idx-path" type="text" placeholder="/path/to/repository" />
+        <label class="field-label">Display Name (optional)</label>
+        <input id="idx-name" type="text" placeholder="my-repo" />
+        <div id="idx-status" class="idx-status"></div>
+      </div>
+      <div class="modal-footer">
+        <button id="idx-cancel" class="small-btn">Cancel</button>
+        <button id="idx-start" class="small-btn accent">Start Indexing</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
